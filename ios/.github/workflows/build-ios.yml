@@ -1,1 +1,42 @@
 
+name: Build iOS Tweak (YuanBaoHelper.dylib)
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Static self-check
+        run: python3 ios/check_source.py
+
+      - name: Build dylib
+        run: |
+          chmod +x ios/build.sh
+          bash ios/build.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YuanBaoHelper-dylib
+          path: ios/build/YuanBaoHelper.dylib
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: ios/build/clang-*.log
+          if-no-files-found: ignore
